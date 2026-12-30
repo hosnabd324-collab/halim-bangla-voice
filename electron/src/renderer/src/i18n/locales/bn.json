@@ -351,7 +351,7 @@
     "test_engine": "ইঞ্জিন: {{engine}}"
   },
   "app": {
-    "name": "VoiceStudio",
+    "name": "Halim Bangla Voice",
     "version": "v{{version}}",
     "version_dev": "v{{version}} · Dev",
     "switch_to_light": "হালকা থীম- এ পরিবর্তন করুন",
