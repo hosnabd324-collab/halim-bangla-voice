@@ -51,7 +51,7 @@ import java.util.Locale
 class VoiceStudioApplication:Application() {
     override fun onCreate() {
         super.onCreate()
-        AutomaticDiagnostics.initialize(this, BuildConfig.VERSION_NAME)
+        // Halim Bangla Voice fork: automatic diagnostics/telemetry disabled.
     }
 }
 class MainActivity:ComponentActivity() {
@@ -62,7 +62,7 @@ class MainActivity:ComponentActivity() {
         super.onCreate(savedInstanceState);enableEdgeToEdge()
         incoming=intent
         val l=L10n.load(this,Locale.getDefault().toLanguageTag())
-        val shortcuts=listOf("speak","dictate").map {route ->
+        val shortcuts=listOf("speak").map {route ->
             ShortcutInfo.Builder(this,route).setShortLabel(l.t("mobile.integration.shortcut_$route"))
                 .setIcon(Icon.createWithResource(this,android.R.drawable.ic_btn_speak_now))
                 .setIntent(Intent(Intent.ACTION_VIEW,Uri.parse("voicestudio://workspace/$route"),this,MainActivity::class.java)).build()
@@ -75,7 +75,7 @@ class MainActivity:ComponentActivity() {
 }
 
 /** Reports go to VoiceStudio's app API: the dev server for debug builds, production for release. */
-fun contentReportClient()=ContentReportClient(BuildConfig.CONTENT_REPORTS_URL,BuildConfig.VERSION_NAME)
+fun contentReportClient():ContentReportClient?=null // Halim fork: content reports disabled
 
 /** Local retry feedback remains available after a declined choice closes its prompt. */
 @Composable internal fun DiagnosticSaveFailureNotice(state:AutomaticDiagnosticState,snackbars:SnackbarHostState,onRetry:()->Unit) {
@@ -91,7 +91,7 @@ fun contentReportClient()=ContentReportClient(BuildConfig.CONTENT_REPORTS_URL,Bu
     }
 }
 
-@Composable fun StudioApp(vm:StudioViewModel = viewModel(), reportClient:ContentReportClient? = remember {contentReportClient()},incomingIntent: Intent?=null,onIncomingConsumed: ()->Unit={}) {
+@Composable fun StudioApp(vm:StudioViewModel = viewModel(), reportClient:ContentReportClient? = null,incomingIntent: Intent?=null,onIncomingConsumed: ()->Unit={}) {
     val prefs by vm.preferences.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val diagnostics by AutomaticDiagnostics.state.collectAsStateWithLifecycle()
@@ -112,16 +112,13 @@ fun contentReportClient()=ContentReportClient(BuildConfig.CONTENT_REPORTS_URL,Bu
     val snackbars=remember {SnackbarHostState()}
     CompositionLocalProvider(LocalL10n provides l,LocalLayoutDirection provides direction,LocalContentReportClient provides reportClient) {
         VoiceStudioTheme(ThemePreferences(prefs.mode,prefs.lightPalette,prefs.darkPalette)) {
-            val languagePicker: @Composable () -> Unit = {
-                AppLanguagePicker(prefs.locale, toolbar = true) { value -> vm.preference { it.copy(locale = value) } }
-            }
+            val languagePicker: @Composable () -> Unit = { /* Halim fork: Bengali only, no language picker */ }
             val consentTitle: @Composable (String) -> Unit = { key ->
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(tr(key), Modifier.weight(1f))
                     languagePicker()
                 }
             }
-            DiagnosticSaveFailureNotice(diagnostics,snackbars,AutomaticDiagnostics::retryConsent)
             CompositionLocalProvider(LocalScreenTitleProvided provides true) {
             key(state.connectionId) {
             val initialRoute=remember {if(state.error?.key=="mobile.connect.error_session_expired") "connect" else "home"}
@@ -143,7 +140,7 @@ fun contentReportClient()=ContentReportClient(BuildConfig.CONTENT_REPORTS_URL,Bu
             LaunchedEffect(route) {if(isWorkspace(route)) activeWorkspace=route}
             val dismissKeyboard=rememberKeyboardDismiss()
             Scaffold(containerColor=role("canvas"),snackbarHost={SnackbarHost(snackbars)},
-                topBar={StudioTopBar(route,onBack={dismissKeyboard();nav.navigateUp()},onProjects={dismissKeyboard();nav.navigate("projects")},languagePicker=languagePicker)},
+                topBar={StudioTopBar(route,onBack={dismissKeyboard();nav.navigateUp()},onProjects={dismissKeyboard()},languagePicker=languagePicker)},
                 bottomBar={StudioDock(if(isWorkspace(route)) route else activeWorkspace) {tab -> dismissKeyboard();activeWorkspace=tab;nav.navigate(tab) {popUpTo(nav.graph.startDestinationId) {saveState=true};launchSingleTop=true;restoreState=tab!="home"}}}) {padding ->
                 Surface(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).dismissKeyboardOnTap(),color=role("canvas")) {
                     Column {
@@ -215,19 +212,10 @@ fun contentReportClient()=ContentReportClient(BuildConfig.CONTENT_REPORTS_URL,Bu
             }
             }
             }
-            if(!state.loading&&prefs.consent==null) AlertDialog(shape=MaterialTheme.shapes.large,onDismissRequest={vm.consent(false)},title={consentTitle("consent.title")},
+            if(false) AlertDialog(shape=MaterialTheme.shapes.large,onDismissRequest={vm.consent(false)},title={consentTitle("consent.title")},
                 text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(VSTheme.gap)) {Text(tr("consent.body"));Text(tr("mobile.consent.phone_note"))}},
                 confirmButton={TextButton(shape=MaterialTheme.shapes.small,onClick={vm.consent(true)}) {Text(tr("consent.yes"))}},
                 dismissButton={TextButton(shape=MaterialTheme.shapes.small,onClick={vm.consent(false)}) {Text(tr("consent.no"))}})
-            else if(!state.loading && diagnostics.ready && diagnostics.status.available && !diagnostics.status.prompted)
-                AlertDialog(shape=MaterialTheme.shapes.large,onDismissRequest={AutomaticDiagnostics.setConsent(false)},
-                    title={consentTitle("diagnostics.title")},
-                    text={Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Text(tr("diagnostics.body"))
-                        if(diagnostics.saveFailed) Text(tr("diagnostics.save_failed"),color=MaterialTheme.colorScheme.error)
-                    }},
-                    confirmButton={TextButton(enabled=!diagnostics.saving,onClick={AutomaticDiagnostics.setConsent(true)}) {Text(tr("diagnostics.allow"))}},
-                    dismissButton={TextButton(enabled=!diagnostics.saving,onClick={AutomaticDiagnostics.setConsent(false)}) {Text(tr("diagnostics.keep_off"))}})
             ContentReportHost(vm,snackbars)
         }
     }
