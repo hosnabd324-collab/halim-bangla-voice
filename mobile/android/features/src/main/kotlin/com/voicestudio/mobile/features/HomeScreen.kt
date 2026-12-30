@@ -33,21 +33,8 @@ private data class HomeDestination(val route: String, val title: String, val det
 private val destinations = listOf(
     HomeDestination("speak", "mobile.tabs.speak", "mobile.speak.placeholder", VSIcons.Wave, true),
     HomeDestination("voices", "nav.clone", "clone.reference_hint", Icons.Default.Person, true),
-    HomeDestination("dub", "nav.dub", "homeUi.dub", VSIcons.Video, true),
-    HomeDestination("dictate", "nav.dictation", "mobile.dictate.tap_to_start", VSIcons.Mic),
-    HomeDestination("models", "mobile.local.models", "mobile.local.installed", VSIcons.Download),
-    HomeDestination("connect", "mobile.local.my_computer", "mobile.local.pair_settings", VSIcons.Computer),
-    HomeDestination("transcriptions", "transcriptions.title", "mobile.transcripts.hint", Icons.AutoMirrored.Filled.List),
-    HomeDestination("handoff", "mobile.handoff.title", "mobile.handoff.hint", VSIcons.Folder),
-    HomeDestination("design", "nav.design", "clone.design_placeholder", Icons.Default.Create),
-    HomeDestination("stories", "nav.stories", "stories.subtitle", Icons.Default.Person),
-    HomeDestination("audiobook", "audiobook.title", "audiobook.subtitle", VSIcons.Folder),
-    HomeDestination("batch", "batch.title", "mobile.dub.pick_media", Icons.AutoMirrored.Filled.List),
-    HomeDestination("gallery", "nav.gallery", "clone.preview_voice", Icons.Default.Person),
-    HomeDestination("workflows", "workflows.title", "workflows.heading", Icons.Default.Share),
-    HomeDestination("calls", "calls.title", "mobile.calls.hint", Icons.Default.Call),
-    HomeDestination("local-api", "mobile.host.title", "mobile.host.hint", Icons.Default.Settings),
-    HomeDestination("tools", "tools.title", "compare.title", Icons.Default.Settings),
+    HomeDestination("design", "nav.design", "clone.design_placeholder", Icons.Default.Create, true),
+    HomeDestination("models", "mobile.local.models", "mobile.local.installed", VSIcons.Download, true),
 )
 
 @Composable fun HomeScreen(vm: StudioViewModel, navigate: (String)->Unit) {
@@ -66,7 +53,6 @@ private val destinations = listOf(
         Column(Modifier.widthIn(max=900.dp).fillMaxWidth().align(Alignment.CenterHorizontally), verticalArrangement=Arrangement.spacedBy(VSTheme.gap)) {
             if(!LocalScreenTitleProvided.current) Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
                 Text(tr("nav.home"), Modifier.weight(1f).semantics { heading() }, style=MaterialTheme.typography.titleMedium)
-                TextButton(onClick={navigate("projects")}) { Icon(VSIcons.Folder,null); Text(tr("projects.title")) }
             }
             Surface(shape=MaterialTheme.shapes.large, color=role("canvas")) {
                 Box {
@@ -99,15 +85,6 @@ private val destinations = listOf(
                 if(audioSource=="phone") phone.audio?.let {LocalAudioPlayer(it,vm::failureHandler)}
                 if(audioSource=="computer") vm.api?.let {api -> host.audio?.let {HostPlayer(api,it,vm::failureHandler)} }
             }
-            HomeSection("projects.title") {
-                if(phone.dubs.isEmpty()&&host.dubHistory.isEmpty()) HomeEmpty("projects.empty")
-                phone.dubs.take(4).forEach { record ->
-                    HomeRow(record.request.title,tr(if(record.checkpoint.done) "mobile.local.this_phone" else record.checkpoint.stage),VSIcons.Video,Modifier.testTag("home.project.${record.request.id}")) {
-                        navigate("project/${record.request.id}")
-                    }
-                }
-                if(host.dubHistory.isNotEmpty()) HomeRow(tr("mobile.dub.history"),tr("mobile.local.my_computer"),VSIcons.Computer) {navigate("host-dubs")}
-            }
             HomeSection("clone.saved_profiles") {
                 if(phone.voices.isEmpty()&&host.profiles.isEmpty()) HomeEmpty("mobile.simple.empty_voices")
                 phone.voices.take(4).forEach {voice ->
@@ -126,7 +103,7 @@ private val destinations = listOf(
 }
 @Composable private fun HomeCard(item: HomeDestination, modifier: Modifier, click: ()->Unit) {
     Surface(onClick=click,modifier=modifier.testTag("home.${item.route}"),shape=MaterialTheme.shapes.large,
-        color=role(if(item.primary) "surfaceRaised" else "surface"),border=BorderStroke(VSTheme.borderWidth,role("border"))) {
+        color=androidx.compose.ui.graphics.Color(when(item.route) {"speak" -> 0xFFD9F2E3;"voices" -> 0xFFFFE3EC;"design" -> 0xFFFFF0C9;else -> 0xFFDCEBFF}),border=BorderStroke(VSTheme.borderWidth,role("border"))) {
         Column(Modifier.heightIn(min=if(item.primary) 120.dp else 112.dp).padding(horizontal=12.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                 Surface(shape=androidx.compose.foundation.shape.CircleShape,color=role("messageSurface")) {
@@ -135,8 +112,8 @@ private val destinations = listOf(
                 Icon(Icons.AutoMirrored.Filled.ArrowForward,null,tint=role("textMuted"),modifier=Modifier.size(18.dp))
             }
             Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                Text(tr(item.title),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-                Text(tr(item.detail),style=MaterialTheme.typography.bodySmall,color=role("textMuted"),
+                Text(tr(item.title),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold,color=androidx.compose.ui.graphics.Color(0xFF17301F))
+                Text(tr(item.detail),style=MaterialTheme.typography.bodySmall,color=androidx.compose.ui.graphics.Color(0xFF3D5A45),
                     maxLines=if(androidx.compose.ui.platform.LocalDensity.current.fontScale>1.3f) Int.MAX_VALUE else 2,overflow=TextOverflow.Ellipsis)
             }
         }
