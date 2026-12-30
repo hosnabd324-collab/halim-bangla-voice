@@ -139,7 +139,7 @@ internal fun chooseSpeakModel(models: List<PhoneModel>,installed: Set<String>,ch
             val speakers=if(selected?.requiresReference==true) 0 else selected?.option("num_speakers",selected.option("speaker_count","1"))?.toIntOrNull()?.coerceIn(1,128) ?: 1
             val validSpeaker=voice!=null||speaker.toIntOrNull()?.let {it in 0 until speakers}==true
             LaunchedEffect(selected?.id,speakers) {if(voice==null&&!validSpeaker) speaker=if(selected?.requiresReference==true) "" else "0"}
-            var language by rememberSaveable {mutableStateOf("en")}
+            var language by rememberSaveable {mutableStateOf("auto")}
             LaunchedEffect(selected?.id,voice?.id) {language=if(voice!=null||selected?.capability=="clone") "auto" else language.takeIf {it in selected?.languages.orEmpty()} ?: selected?.languages?.firstOrNull().orEmpty()}
             val languageChoices=if(voice!=null||selected?.capability=="clone") listOf(Choice("auto",tr("languagePicker.auto"))) else selected?.languages.orEmpty().map {Choice(it,languageName(it,LocalL10n.current.locale))}
             Screen(bottomBar={
