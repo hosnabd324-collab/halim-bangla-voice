@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.voicestudio.mobile.designsystem.*
 import com.voicestudio.mobile.features.*
 
-private val tabs=listOf("home","voices","dub","dictate","settings")
+private val tabs=listOf("home","speak","voices","models","settings")
 internal fun isWorkspace(route:String)=route in tabs
 
 @Composable internal fun StudioTopBar(route:String,onBack:()->Unit,onProjects:()->Unit,languagePicker:@Composable ()->Unit) {
@@ -53,10 +53,6 @@ internal fun isWorkspace(route:String)=route in tabs
         if(!isWorkspace(route)) IconButton(onClick=onBack) {Icon(Icons.AutoMirrored.Filled.ArrowBack,tr("common.back"))}
         Text(tr(title),Modifier.weight(1f).semantics {heading()},style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
         languagePicker()
-        if(route=="home") TextButton(onClick=onProjects,shape=CircleShape) {
-            Icon(VSIcons.Folder,null,Modifier.size(20.dp));Spacer(Modifier.width(6.dp))
-            Text(tr("projects.title"), Modifier.widthIn(max=116.dp), maxLines=1, overflow=TextOverflow.Ellipsis)
-        }
     }
 }
 
@@ -72,7 +68,7 @@ internal fun isWorkspace(route:String)=route in tabs
                     Column(Modifier.weight(1f).heightIn(min=60.dp).selectable(selected=selected,role=Role.Tab,onClick={navigate(tab)})
                         .semantics {contentDescription=label},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                         Box(Modifier.size(52.dp,40.dp).background(if(selected) role("messageSurface") else androidx.compose.ui.graphics.Color.Transparent,CircleShape),contentAlignment=Alignment.Center) {
-                            Icon(when(tab) {"home" -> Icons.Default.Home;"voices" -> Icons.Default.Person;"dub" -> VSIcons.Video;"dictate" -> VSIcons.Mic;else -> Icons.Default.Settings},null,
+                            Icon(when(tab) {"home" -> Icons.Default.Home;"voices" -> Icons.Default.Person;"speak" -> VSIcons.Wave;"models" -> VSIcons.Download;else -> Icons.Default.Settings},null,
                                 Modifier.size(24.dp),tint=role(if(selected) "messageAction" else "textMuted"))
                         }
                         Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis,
