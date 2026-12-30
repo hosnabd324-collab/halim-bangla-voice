@@ -28,8 +28,6 @@ import com.voicestudio.mobile.data.AutomaticDiagnostics
     Screen {
         ScreenTitle("mobile.tabs.settings")
         Group {
-            SettingsLink("mobile.tabs.connect",onClick=onConnect)
-            HorizontalDivider(color=role("border"))
             SettingsLink("mobile.local.models",onClick=onModels)
         }
         if(state.connected) {
@@ -53,27 +51,9 @@ import com.voicestudio.mobile.data.AutomaticDiagnostics
             }
 
             Group {
-            AppLanguagePicker(prefs.locale) {value -> vm.preference {it.copy(locale=value)}}
-            HorizontalDivider(color=role("border"))
             Toggle("mobile.settings.notifications",prefs.notifications) {enabled -> if(enabled&&Build.VERSION.SDK_INT>=33) notification() else vm.preference {it.copy(notifications=enabled)}}
             }
-        Heading("mobile.settings.privacy")
-        Group {
-            Info("mobile.simple.privacy","mobile.local.privacy",row=true)
-            HorizontalDivider(color=role("border"))
-            Toggle("mobile.simple.analytics",prefs.consent==true) {vm.consent(it)}
-            HorizontalDivider(color=role("border"))
-            if(diagnostics.ready && diagnostics.status.available) {
-                Toggle("diagnostics.title",diagnostics.status.enabled) {AutomaticDiagnostics.setConsent(it)}
-                Text(tr("diagnostics.body"),style=MaterialTheme.typography.bodySmall)
-            } else Text(tr(if(diagnostics.ready) "diagnostics.unavailable" else "common.loading"))
-            if(diagnostics.saveFailed) {
-                Text(tr("diagnostics.save_failed"),color=MaterialTheme.colorScheme.error)
-                TextButton(enabled=!diagnostics.saving,onClick=AutomaticDiagnostics::retryConsent) {Text(tr("common.retry"))}
-            }
-        }
         Heading("mobile.settings.about")
-        SupportSettingsLinks(onSupport)
         Group {
             SettingsLink("mobile.android.app_name",version) {licenses=true}
             HorizontalDivider(color=role("border"))
