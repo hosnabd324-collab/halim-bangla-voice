@@ -30,7 +30,7 @@ runCatching {
 val supermetryAppJson = groovy.json.JsonOutput.toJson(supermetryAppConfig)
 val supermetryAppDigest = MessageDigest.getInstance("SHA-256")
     .digest(supermetryAppJson.toByteArray()).joinToString("") { "%02x".format(it) }
-val appVersion = (JsonSlurper().parse(repository.resolve("package.json")) as Map<*, *>)["version"].toString()
+val appVersion = "1.0.0" // Halim Bangla Voice fork version
 // Play accepts any versionName, but the code must be numeric; a beta's -beta.N maps to its X.Y.Z.
 val (major, minor, patch) = Regex("""(\d+)\.(\d+)\.(\d+)(?:-beta\.\d+)?""").matchEntire(appVersion)?.destructured
     ?: error("Unsupported app version for Android: $appVersion")
@@ -45,8 +45,8 @@ val mobileDotenv = repository.resolve("mobile/.env").takeIf { it.isFile }?.readL
     .mapNotNull { Regex("""\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*""").matchEntire(it)?.destructured }
     .associate { (key, value) -> key to value.trim('"', '\'') }
 val contentReportsUrl = (providers.environmentVariable("VOICESTUDIO_CONTENT_REPORTS_URL").orNull?.takeIf { it.isNotBlank() }
-    ?: mobileDotenv["VOICESTUDIO_CONTENT_REPORTS_URL"]).orEmpty().trim().trimEnd('/').ifEmpty { "https://appapi.voicestudio.sh" }
-require(Regex("""https://[A-Za-z0-9.-]+(?::\d+)?(?:/[A-Za-z0-9._~/-]*)?""").matches(contentReportsUrl)) {
+    ?: mobileDotenv["VOICESTUDIO_CONTENT_REPORTS_URL"]).orEmpty().trim().trimEnd('/') // Halim fork: content reports disabled, no default endpoint
+require(contentReportsUrl.isEmpty() || Regex("""https://[A-Za-z0-9.-]+(?::\d+)?(?:/[A-Za-z0-9._~/-]*)?""").matches(contentReportsUrl)) {
     "VOICESTUDIO_CONTENT_REPORTS_URL must be an https URL, got $contentReportsUrl"
 }
 android {
@@ -55,9 +55,9 @@ android {
     ndkVersion = "27.1.12297006"
     defaultConfig {
         // Store identity (voicestudio.sh); the Kotlin namespace stays com.voicestudio.mobile.
-        applicationId = "sh.voicestudio.mobile"
+        applicationId = "com.halim.banglavoice"
         minSdk = 29
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        ndk { abiFilters += listOf("arm64-v8a") }
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
@@ -103,9 +103,9 @@ val bundleCatalogs by tasks.registering {
         val assets = layout.buildDirectory.dir("generated/catalogs").get().asFile
         assets.deleteRecursively()
         assets.mkdirs()
-        repository.resolve("config/diagnostics.json").copyTo(assets.resolve("diagnostics.json"), overwrite=true)
-        repository.resolve("config/analytics.json").copyTo(assets.resolve("diagnostics-destination.json"), overwrite=true)
-        assets.resolve("supermetry-app.generated.json").writeText(supermetryAppJson)
+        assets.resolve("diagnostics.json").writeText("{}") // Halim fork: diagnostics/telemetry disabled
+        assets.resolve("diagnostics-destination.json").writeText("{}") // Halim fork: no analytics destination
+        assets.resolve("supermetry-app.generated.json").writeText("{}") // Halim fork: no Supermetry config
         repository.resolve("electron/public/signal-field.webp").copyTo(assets.resolve("signal-field.webp"), overwrite=true)
         repository.resolve("electron/src/shared/languages.json").copyTo(assets.resolve("languages.json"), overwrite=true)
         val avatars = repository.resolve("electron/src/renderer/src/features/home/contributors")
@@ -113,7 +113,7 @@ val bundleCatalogs by tasks.registering {
         val out = assets.resolve("locales").apply { mkdirs() }
         assets.resolve("licenses").mkdirs()
         repository.resolve("LICENSE").copyTo(assets.resolve("licenses/VoiceStudio-AGPL-3.0.txt"), overwrite=true)
-        catalogs.listFiles()!!.filter { it.extension == "json" }.forEach { it.copyTo(out.resolve(it.name), overwrite = true) }
+        catalogs.listFiles()!!.filter { it.name in listOf("bn.json", "en.json") }.forEach { it.copyTo(out.resolve(it.name), overwrite = true) } // Halim fork: Bengali + English only
         contracts.listFiles()!!.filter { it.name.startsWith("strings") && it.name.endsWith(".en.json") }.forEach { it.copyTo(assets.resolve(it.name), overwrite = true) }
         contracts.resolve("models.json").copyTo(assets.resolve("models.json"), overwrite = true)
         contracts.resolve("tts").copyRecursively(assets.resolve("tts"), overwrite=true)
@@ -124,7 +124,7 @@ val bundleCatalogs by tasks.registering {
         contracts.resolve("support-artwork").copyRecursively(assets.resolve("support-artwork"), overwrite = true)
         contracts.resolve("tokens.json").copyTo(assets.resolve("tokens.json"), overwrite = true)
         val en = JsonSlurper().parse(catalogs.resolve("en.json")) as Map<*, *>
-        val label = (en["app"] as Map<*, *>)["name"].toString()
+        val label = "Halim Bangla Voice"
         val res = layout.buildDirectory.dir("generated/catalogResources/values").get().asFile.apply { mkdirs() }
         res.resolve("strings.xml").writeText("<resources><string name=\"app_name\">$label</string></resources>")
     }
